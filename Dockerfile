@@ -7,9 +7,13 @@ ARG BUILD_DATE
 ARG VERSION
 LABEL build_version="Steam Selkies version:- ${VERSION} Build-date:- ${BUILD_DATE}"
 LABEL maintainer="df-steam"
-
+ARG
 # App title
 ENV TITLE="Steam"
+# renovate: datasource=github-releases depName=LizardByte/Sunshine
+ARG SUNSHINE_VERSION=v2026.914.233613
+# renovate: datasource=github-releases depName=Heroic-Games-Launcher/HeroicGamesLauncher
+ARG HEROIC_VERSION=v2.22.3
 
 # Selkies defaults
 # JPEG is the most compatible option across browsers and avoids WebCodecs/H.264 black-screen issues.
@@ -96,12 +100,20 @@ RUN \
   mkdir -p /usr/lib/elogind && \
   ln -sf "${ELOGIND_DAEMON}" /usr/lib/elogind/elogind && \
   ln -sf /usr/games/steam /usr/bin/steam && \
-  echo "**** install Sunshine ****" && \
-  SUNSHINE_RELEASE=$(curl -sX GET "https://api.github.com/repos/LizardByte/Sunshine/releases/latest" | jq -r '.tag_name') && \
-  SUNSHINE_URL=$(curl -sX GET "https://api.github.com/repos/LizardByte/Sunshine/releases/latest" | jq -r '.assets[] | select(.name | contains("sunshine-debian-trixie-amd64.deb")) | .browser_download_url') && \
-  echo "Downloading Sunshine ${SUNSHINE_RELEASE} from ${SUNSHINE_URL}" && \
+  echo "**** install  ****" && \
+  sunshine_deb="${SUNSHINE_DEB_NAME:-sunshine_${SUNSHINE_VERSION#v}-1+ubuntu24.04_amd64.deb}" && \
+    && curl -fL \
+        "https://github.com/LizardByte/Sunshine/releases/download/${SUNSHINE_VERSION}/${sunshine_deb}" \
+        -o /tmp/sunshine.deb \
+  SUNSHINE_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("'$SUNSHINE_VERSION'")) | .assets_url') && \
+  SUNSHINE_URL=$(curl -sX GET "$SUNSHINE_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("sunshine-debian-trixie") | contains("amd64.deb"") ) | .browser_download_url') && \
+  echo "Downloading Sunshine ${SUNSHINE_VERSION} from ${SUNSHINE_URL}" && \
   wget -O /tmp/sunshine.deb "${SUNSHINE_URL}" && \
-  apt-get install -y /tmp/sunshine.deb && \
+  HEROIC_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" | jq -r '.[] | select(.name | contains("'$HEROIC_VERSION'")) | .assets_url') && \
+  HEROIC_URL=$(curl -sX GET "$HEROIC_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("Heroic") | contains("amd64.deb"") ) | .browser_download_url') && \
+  echo "Downloading Heroic ${HEROIC_VERSION} from ${HEROIC_URL}" && \
+  wget -O /tmp/heroic.deb "${HEROIC_URL}" && \
+  apt-get install -y /tmp/sunshine.deb /tmp/heroic.deb && \
   echo "**** cleanup ****" && \
   printf "Build-date: ${BUILD_DATE}\nVersion: ${VERSION}" > /build_version && \
   apt-get clean && \
