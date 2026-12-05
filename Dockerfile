@@ -102,7 +102,7 @@ RUN \
   ln -sf /usr/games/steam /usr/bin/steam && \
   echo "**** install  ****" && \
   SUNSHINE_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
-  SUNSHINE_URL=$(curl -sXL GET "$SUNSHINE_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url ) && \
+  SUNSHINE_URL=$(curl -sXL GET "$SUNSHINE_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
   echo "Downloading Sunshine ${SUNSHINE_VERSION} from ${SUNSHINE_URL}" && \
   wget -O /tmp/sunshine.deb "${SUNSHINE_URL}" && \
   HEROIC_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" | jq -r '.[] | select(.name | contains("'$HEROIC_VERSION'")) | .assets_url') && \
