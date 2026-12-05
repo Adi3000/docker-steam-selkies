@@ -7,7 +7,7 @@ ARG BUILD_DATE
 ARG VERSION
 LABEL build_version="Steam Selkies version:- ${VERSION} Build-date:- ${BUILD_DATE}"
 LABEL maintainer="df-steam"
-ARG
+
 # App title
 ENV TITLE="Steam"
 # renovate: datasource=github-releases depName=LizardByte/Sunshine
