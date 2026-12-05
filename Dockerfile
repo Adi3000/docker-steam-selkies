@@ -101,10 +101,6 @@ RUN \
   ln -sf "${ELOGIND_DAEMON}" /usr/lib/elogind/elogind && \
   ln -sf /usr/games/steam /usr/bin/steam && \
   echo "**** install  ****" && \
-  sunshine_deb="${SUNSHINE_DEB_NAME:-sunshine_${SUNSHINE_VERSION#v}-1+ubuntu24.04_amd64.deb}" && \
-    && curl -fL \
-        "https://github.com/LizardByte/Sunshine/releases/download/${SUNSHINE_VERSION}/${sunshine_deb}" \
-        -o /tmp/sunshine.deb \
   SUNSHINE_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("'$SUNSHINE_VERSION'")) | .assets_url') && \
   SUNSHINE_URL=$(curl -sX GET "$SUNSHINE_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("sunshine-debian-trixie") | contains("amd64.deb"") ) | .browser_download_url') && \
   echo "Downloading Sunshine ${SUNSHINE_VERSION} from ${SUNSHINE_URL}" && \
