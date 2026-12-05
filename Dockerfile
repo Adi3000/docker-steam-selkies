@@ -101,12 +101,12 @@ RUN \
   ln -sf "${ELOGIND_DAEMON}" /usr/lib/elogind/elogind && \
   ln -sf /usr/games/steam /usr/bin/steam && \
   echo "**** install  ****" && \
-  SUNSHINE_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
-  SUNSHINE_URL=$(curl -sXL GET "$SUNSHINE_ASSETS_URL" | jq -r '.assets[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
+  SUNSHINE_ASSETS_URL=$(curl -Ls -XGET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
+  SUNSHINE_URL=$(curl -sL -XGET "$SUNSHINE_ASSETS_URL" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
   echo "Downloading Sunshine ${SUNSHINE_VERSION} from ${SUNSHINE_URL}" && \
   wget -O /tmp/sunshine.deb "${SUNSHINE_URL}" && \
-  HEROIC_ASSETS_URL=$(curl -LsX GET "https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" | jq -r '.[] | select(.name | contains("'$HEROIC_VERSION'")) | .assets_url') && \
-  HEROIC_URL=$(curl -sXL GET "$HEROIC_ASSETS_URL" |  jq -r '.[] | select(.name | contains("amd64.deb")) | .browser_download_url' ) && \
+  HEROIC_ASSETS_URL=$(curl -Ls -XGET "https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" | jq -r '.[] | select(.name | contains("'$HEROIC_VERSION'")) | .assets_url') && \
+  HEROIC_URL=$(curl -sL -XGET "$HEROIC_ASSETS_URL" |  jq -r '.[] | select(.name | contains("amd64.deb")) | .browser_download_url' ) && \
   echo "Downloading Heroic ${HEROIC_VERSION} from ${HEROIC_URL}" && \
   wget -O /tmp/heroic.deb "${HEROIC_URL}" && \
   apt-get install -y /tmp/sunshine.deb /tmp/heroic.deb && \
