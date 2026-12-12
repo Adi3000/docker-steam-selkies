@@ -13,7 +13,7 @@ ENV TITLE="Steam"
 # renovate: datasource=github-releases depName=LizardByte/Sunshine
 ARG SUNSHINE_VERSION=v2026.914.233613
 # renovate: datasource=github-releases depName=Heroic-Games-Launcher/HeroicGamesLauncher
-ARG HEROIC_VERSION=v2.22.3
+ARG HEROIC_VERSION=v2.22.4
 
 # Selkies defaults
 # JPEG is the most compatible option across browsers and avoids WebCodecs/H.264 black-screen issues.
