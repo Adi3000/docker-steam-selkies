@@ -1,0 +1,82 @@
+services:
+  cloudy:
+    image: ghcr.io/pierrebeucher/cloudypad/sunshine:0.46.0-202611151119-337b477
+    # This container name is used by various scripts and functions to identify the container
+    # Don't change it
+    container_name: cloudy
+    labels:
+      autoheal: "true"
+    # Need generous shared memory size as some services (eg. Steam) require a lot
+    # Half available memory (as is the case for most Linux distros)
+    shm_size: "2048M"
+    # Privileged required to run Steam with bwrap (sandboxing)
+    privileged: true
+    # Always start container on machine startup unless specifically stopped
+    restart: unless-stopped
+    # uinput is used by Susnhine to emulate input devices (keyboard, mouse, etc.)
+    devices:
+    - /dev/uinput
+    
+    volumes:
+    # Allow input access from container (keyboard, mouse, etc
+    # TODO maybe not required from fully headless setup
+    - /dev/input:/dev/input
+    
+    # Cloudy Pad data and XDG_DATA_HOME where data should be persisted (game files, Sunshine state, etc.)
+    - "./test/data:/cloudy/data"
+
+    # Keep Heroic config and data.
+    # XDG_CONFIG_HOME is $HOME/.config: Heroic config written there is
+    # persisted via this mount (and the whole home mount below)
+    - "./test/heroic:/home/cloudy/.config/heroic"
+
+    # Keep user's home directory
+    # Some important data are stored in $HOME by numerous apps (like Heroic or Lutris)
+    # persisting this folder makes sense to keep user's data across container recreation
+    - "./test/cloudy:/home/cloudy"
+
+    device_cgroup_rules:
+      - 'c 13:* rmw'
+    ports:
+      - "47984:47984/tcp" # HTTPS
+      - "47989:47989/tcp" # HTTP
+      - "47990:47990/tcp" # Web
+      - "48010:48010/tcp" # RTSP
+
+      - "47998:47998/udp" # Video
+      - "47999:47999/udp" # Control
+      - "48000:48000/udp" # Audio
+      - "48002:48002/udp" # Mic (unused)
+    environment:
+      # Desired keyboard layout
+      # See available layouts: https://man.archlinux.org/man/xkeyboard-config.7#LAYOUTS
+      # Passed to Xorg config as per https://wiki.archlinux.org/title/Xorg/Keyboard_configuration#Using_X_configuration_files
+      #
+      # Variables are passed to template overlay/cloudy/conf/x11/templates/00-keyboard.conf
+      CLOUDYPAD_KEYBOARD_LAYOUT: fr
+      CLOUDYPAD_KEYBOARD_MODEL: pc104
+      CLOUDYPAD_KEYBOARD_VARIANT: latin9
+      CLOUDYPAD_KEYBOARD_OPTIONS: 
+
+      # Desired locale
+      CLOUDYPAD_LOCALE: fr_FR.UTF-8
+
+      # Sunshine Web UI password
+      # If unset or empty, can be set via Web UI directly
+      SUNSHINE_WEB_PASSWORD_BASE64: "cGFzc3dvcmQK"
+      SUNSHINE_WEB_USERNAME: "cloudy"
+      SUNSHINE_SERVER_NAME: "cloudy-instance"
+
+      # Optional additional Sunshine config
+      # Use "\n" for multiple lines
+      # eg. "capture = x11\nfoo = bar"
+      CLOUDYPAD_SUNSHINE_ADDITIONAL_CONFIG: ""
+
+      # Extra CSRF allowed origins for Sunshine Web UI (2026+)
+      # Comma-separated URL prefixes appended to built-in defaults and
+      # container IPs auto-detected by start-sunshine.sh
+      CLOUDYPAD_SUNSHINE_CSRF_ALLOWED_ORIGINS: "192.168.0.21"
+
+      # Sunshine maximum bitrate in Kbps
+      # If unset, Sunshine will use its default bitrate settings
+      CLOUDYPAD_SUNSHINE_MAX_BITRATE: "80000"

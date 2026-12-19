@@ -1,25 +1,12 @@
-# syntax=docker/dockerfile:1
+FROM ghcr.io/selkies-project/selkies/base:2.3.0-debiantrixie
 
-FROM ghcr.io/linuxserver/baseimage-selkies:debiantrixie
-
-# set version label
-ARG BUILD_DATE
-ARG VERSION
-LABEL build_version="Steam Selkies version:- ${VERSION} Build-date:- ${BUILD_DATE}"
-LABEL maintainer="df-steam"
-
-# App title
-ENV TITLE="Steam"
-# renovate: datasource=github-releases depName=LizardByte/Sunshine
-ARG SUNSHINE_VERSION=v2026.914.233613
-# renovate: datasource=github-releases depName=Heroic-Games-Launcher/HeroicGamesLauncher
-ARG HEROIC_VERSION=v2.22.3
-
-# Selkies defaults
-# JPEG is the most compatible option across browsers and avoids WebCodecs/H.264 black-screen issues.
-# Override at runtime if you prefer H.264: `-e SELKIES_ENCODER=x264enc`.
-ENV SELKIES_ENCODER=jpeg
-
+# renovate: datasource=github-releases depName=GloriousEggroll/proton-ge-custom
+ARG GE_PROTON_VERSION=11-19
+ARG UMU_VERSION=1.4.4
+ARG PROTON_QT_VERSION=v2.16.0
+ARG PROOT_VERSION=0.3.11
+ENV DEBIAN_FRONTEND=noninteractive 
+USER 0
 RUN \
   echo "**** validate arch ****" && \
   ARCH="$(dpkg --print-architecture)" && \
@@ -29,6 +16,7 @@ RUN \
     exit 1; \
   fi && \
   echo "**** add icon ****" && \
+  mkdir -p /usr/share/selkies/www && \
   curl -fL -o \
     /usr/share/selkies/www/icon.png \
     https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/steam-logo.png \
@@ -43,73 +31,59 @@ RUN \
   dpkg --add-architecture i386 && \
   apt-get update && \
   apt-get install -y --no-install-recommends \
+    bubblewrap \
+    libc6:i386 \
+    libegl1:i386 \
+    libfakechroot:amd64 \
+    libfakechroot:i386 \
+    libgbm1:i386 \
+    libgl1:i386 \
+    libgl1-mesa-dri:i386 \
+    mesa-libgallium:i386 \
+    mesa-va-drivers:i386 \
+    mesa-vulkan-drivers:i386 \
+    steam-libs \
+    steam-libs-amd64 \
+    steam-libs-i386 \
+    zenity \
+    wget \
     ca-certificates \
     curl \
-    strace \
-    elogind \
-    upower \
-    udisks2 \
     jq \
-    kmod \
-    xauth \
-    x11-utils \
-    x11-xserver-utils \
-    xterm \
-    xwayland \
-    wget \
-    va-driver-all \
-    steam-installer && \
-  apt-get install -y --no-install-recommends \
-    plasma-desktop \
-    sddm \
-    kde-plasma-desktop \
-    konsole \
-    dolphin \
-    kwin-x11 \
-    kde-config-gtk-style \
-    kde-cli-tools \
-    kde-spectacle \
-    xinit \
-    dbus-x11 \
-    weston \
-    kwin-wayland \
-    plasma-workspace && \
-  if [ -f /usr/bin/xterm ]; then chmod u-s /usr/bin/xterm || true; fi && \
-  echo "**** ensure elogind daemon path ****" && \
-  ELOGIND_DAEMON="" && \
-  if dpkg -L elogind >/dev/null 2>&1; then \
-    ELOGIND_DAEMON="$(dpkg -L elogind 2>/dev/null | awk '/\/elogind$/{print; exit}')"; \
-  fi && \
-  if [ -n "${ELOGIND_DAEMON}" ] && [ ! -x "${ELOGIND_DAEMON}" ]; then \
-    ELOGIND_DAEMON=""; \
-  fi && \
-  if [ -z "${ELOGIND_DAEMON}" ]; then \
-    for p in \
-      /usr/lib/elogind/elogind \
-      /lib/elogind/elogind \
-      /usr/libexec/elogind/elogind \
-      /libexec/elogind/elogind; do \
-      if [ -x "${p}" ]; then ELOGIND_DAEMON="${p}"; break; fi; \
-    done; \
-  fi && \
-  if [ -z "${ELOGIND_DAEMON}" ]; then \
-    echo "ERROR: elogind daemon binary not found after install" >&2; \
-    dpkg -L elogind || true; \
-    exit 1; \
-  fi && \
-  mkdir -p /usr/lib/elogind && \
-  ln -sf "${ELOGIND_DAEMON}" /usr/lib/elogind/elogind && \
-  ln -sf /usr/games/steam /usr/bin/steam && \
-  echo "**** install  ****" && \
-  SUNSHINE_ASSETS_URL=$(curl -Ls -XGET "https://api.github.com/repos/LizardByte/Sunshine/releases" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
-  SUNSHINE_URL=$(curl -sL -XGET "$SUNSHINE_ASSETS_URL" | jq -r '.[] | select(.name | contains("debiantrixie_amd64.deb")) | .browser_download_url' ) && \
-  echo "Downloading Sunshine ${SUNSHINE_VERSION} from ${SUNSHINE_URL}" && \
-  wget -O /tmp/sunshine.deb "${SUNSHINE_URL}" && \
-  HEROIC_ASSETS_URL=$(curl -Ls -XGET "https://api.github.com/repos/Heroic-Games-Launcher/HeroicGamesLauncher/releases" | jq -r '.[] | select(.name | contains("'$HEROIC_VERSION'")) | .assets_url') && \
-  HEROIC_URL=$(curl -sL -XGET "$HEROIC_ASSETS_URL" |  jq -r '.[] | select(.name | contains("amd64.deb")) | .browser_download_url' ) && \
-  echo "Downloading Heroic ${HEROIC_VERSION} from ${HEROIC_URL}" && \
-  wget -O /tmp/heroic.deb "${HEROIC_URL}" && \
-  apt-get install -y /tmp/sunshine.deb /tmp/heroic.deb && \
+    locales && \
+  echo "**** install steam ****" && \
+  curl -o \
+    /tmp/steam.deb -L \
+    "https://cdn.fastly.steamstatic.com/client/installer/steam.deb" && \
+  echo "**** install additional locales  ****" && \
+  sed -i 's/^# *fr_FR.UTF-8 UTF-8/fr_FR.UTF-8 UTF-8/' /etc/locale.gen && \
+  locale-gen fr_FR.UTF-8 && \
+  echo "**** install UmU ****" && \
+  UMU_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/Open-Wine-Components/umu-launcher/releases"   | jq -r --arg version "$UMU_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \
+  UMU_URL=$(curl -sL "$UMU_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("amd64_debian-13.deb")) | .browser_download_url' ) && \
+  echo "Downloading UMU ${UMU_VERSION} from ${UMU_URL}" && \
+  wget -O /tmp/umu.deb "${UMU_URL}" && \
+  echo "**** install ProtonQT ****" && \
+  PROTON_QT_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/DavidoTek/ProtonUp-Qt/releases"   | jq -r --arg version "$PROTON_QT_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \
+  PROTON_QT_URL=$(curl -sL "$PROTON_QT_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("x86_64.AppImage")) | .browser_download_url' ) && \
+  echo "Downloading ProtonQT ${PROTON_QT_VERSION} from ${PROTON_QT_URL}" && \
+  wget -O /tmp/protonqt.AppImage "${PROTON_QT_URL}" && \
+  cd /tmp && chmod +x ./protonqt.AppImage && ./protonqt.AppImage --appimage-extract && mv squashfs-root /opt/protonup-qt && cd - &&\
+  GE_PROTON_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/GloriousEggroll/proton-ge-custom/releases"   | jq -r --arg version "$GE_PROTON_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \
+  GE_PROTON_URL=$(curl -sL "$GE_PROTON_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("x86_64.tar.gz")) | .browser_download_url' ) && \
+  echo "Downloading GE-Proton ${GE_PROTON_VERSION} from ${GE_PROTON_URL}" && \
+  wget -O /tmp/ge_proton.tar.gz "${GE_PROTON_URL}" && \
+  tar xf /tmp/ge_proton.tar.gz -C /tmp && \
+  mv "/tmp/GE-Proton${GE_PROTON_VERSION}-x86_64" /opt/GE-Proton && \
+  echo "**** proot-apps ****" && \
+  mkdir /proot-apps/ && \
+  PROOT_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/selkies-project/proot-next/releases"   | jq -r --arg version "$PROOT_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \
+  PROOT_URL=$(curl -sL "$PROOT_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("x86_64")) | .browser_download_url' ) && \
+  echo "Downloading proot-next ${PROOT_VERSION}} from ${PROOT_URL}" && \
+  wget -O /usr/local/bin/proot "${PROOT_URL}" && chmod a+x /usr/local/bin/proot && \
+  apt-get install -y --no-install-recommends  \
+    /tmp/umu.deb \
+    /tmp/steam.deb && \
   echo "**** cleanup ****" && \
   printf "Build-date: ${BUILD_DATE}\nVersion: ${VERSION}" > /build_version && \
   apt-get clean && \
@@ -118,56 +92,13 @@ RUN \
     /tmp/* \
     /var/tmp/*
 
+COPY root /
 
-# add local files (match linuxserver baseimage conventions)
-# - /defaults/* are used by the window manager/session
-# - /custom-cont-init.d/* run during container init
-COPY root/defaults/ /defaults/
-COPY root/usr/ /usr/
-COPY root/etc/dbus-1/ /etc/dbus-1/
-COPY root/etc/cont-init.d/ /custom-cont-init.d/
 
-# set permissions
-RUN chmod +x \
-  /usr/local/bin/ksmserver \
-  /usr/local/bin/xrdb \
-  /usr/local/bin/elogind-wrapper \
-  /usr/local/bin/kwin_x11_replace \
-  /usr/local/bin/org.freedesktop.login1 \
-  /usr/local/bin/selkies-smoke-test \
-  /usr/local/bin/steam-selkies \
-  /custom-cont-init.d/10-tmp-x11-dirs.sh \
-  /custom-cont-init.d/11-dbus-servicehelper-hardening.sh \
-  /custom-cont-init.d/12-fix-config-ownership.sh \
-  /custom-cont-init.d/13-fix-dri-permissions.sh \
-  /custom-cont-init.d/14-fix-tmp-socket-dirs.sh \
-  /custom-cont-init.d/15-clean-stale-wayland-sockets.sh \
-  /custom-cont-init.d/43-dri-node-sync.sh \
-  /custom-cont-init.d/44-start-elogind.sh \
-  /custom-cont-init.d/45-selkies-wayland-socket-index.sh \
-  /custom-cont-init.d/46-dbus-login1-override.sh \
-  /custom-cont-init.d/47-dbus-servicehelper-permissions.sh \
-  /custom-cont-init.d/48-start-upower-udisks2.sh \
-  /custom-cont-init.d/49-mask-dbus-activation-services.sh \
-  /custom-cont-init.d/99-steam-selkies-autostart-migrate.sh \
-  /defaults/startwm_wayland.sh \
-  /defaults/startwm.sh \
-  /defaults/autostart
+RUN \
+  mkdir -p /home/ubuntu/.local/bin && \
+  chown ubuntu:ubuntu -R /home/ubuntu/.local && \
+  ln -sf /usr/local/bin/proot /home/ubuntu/.local/bin/bwrap
 
-# Ensure any absolute-path ksmserver launch uses our wrapper.
-RUN if [ -x /usr/bin/ksmserver ] && [ ! -e /usr/bin/ksmserver.real ]; then \
-    mv /usr/bin/ksmserver /usr/bin/ksmserver.real; \
-    ln -sf /usr/local/bin/ksmserver /usr/bin/ksmserver; \
-  fi
+USER ubuntu
 
-ENTRYPOINT ["/init"]
-
-# ports and volumes
-EXPOSE 3001 \
-  47984/tcp \
-  47989/tcp \
-  48010/tcp \
-  47998/udp \
-  47999/udp \
-  48000/udp
-VOLUME /config
