@@ -1,4 +1,4 @@
-FROM ghcr.io/selkies-project/selkies/base:2.3.0-debiantrixie
+FROM ghcr.io/selkies-project/selkies/base:2.3.1-debiantrixie
 
 # renovate: datasource=github-releases depName=GloriousEggroll/proton-ge-custom
 ARG GE_PROTON_VERSION=11-19
