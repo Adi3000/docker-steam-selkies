@@ -84,6 +84,11 @@ RUN \
   apt-get install -y --no-install-recommends  \
     /tmp/umu.deb \
     /tmp/steam.deb && \
+  echo "**** Finalize setup ****" && \
+    mkdir -p /home/ubuntu/.local/bin && \
+    chown 1000:1000 -R /home/ubuntu/.local && \
+    ln -sf /usr/local/bin/proot /home/ubuntu/.local/bin/bwrap && \
+    for lib in `ls /opt/lib/*`; do ln -sf "$lib" /usr/lib/ ; done && \
   echo "**** cleanup ****" && \
   printf "Build-date: ${BUILD_DATE}\nVersion: ${VERSION}" > /build_version && \
   apt-get clean && \
@@ -94,11 +99,12 @@ RUN \
 
 COPY root /
 
+RUN  chown -R 1000:1000 /etc/service
 
-RUN \
-  mkdir -p /home/ubuntu/.local/bin && \
-  chown ubuntu:ubuntu -R /home/ubuntu/.local && \
-  ln -sf /usr/local/bin/proot /home/ubuntu/.local/bin/bwrap
+
+RUN   apt-get update && \
+  apt-get install -y --no-install-recommends \
+    iproute2 libudev-dev
 
 USER ubuntu
 

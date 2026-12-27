@@ -1,7 +1,8 @@
 #! /bin/bash
 
+source ${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}/container-env
 # 64 and 32 bit input interposers and fake udev for gamepads
-STEAM_PRELOAD="/usr/lib/selkies_input_interposer.so:/opt/lib/libudev.so.1.0.0-fake"
+STEAM_PRELOAD="/usr/lib/selkies_input_interposer.so:/usr/lib/libudev.so.1.0.0-fake:/usr/lib/selkies_input_interposer_32.so:/usr/lib/libudev.so.1.0.0-fake_32"
 PROOT_BWRAP="${HOME}/.local/bin/bwrap"
 STEAM_ARGS=()
 TERMINAL=xterm
@@ -35,4 +36,4 @@ else
 fi
 
 export LD_PRELOAD="${STEAM_PRELOAD}"
-${TERMINAL} -e /usr/bin/steam "${STEAM_ARGS[@]}" "$@"
+/usr/bin/steam "${STEAM_ARGS[@]}" "$@"

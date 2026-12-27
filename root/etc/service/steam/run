@@ -8,11 +8,12 @@ monitor_proton_dirs() {
     if [ -f "$LOCKFILE" ]; then
         local PID=$(cat "$LOCKFILE")
         if kill -0 "$PID" > /dev/null 2>&1; then
-            echo "Proton monitor is already running with PID $PID."
+            echo "[ BWRAP INJECTOR ] Proton monitor is already running with PID $PID."
             return 0
         fi
     fi
     echo $$ > "$LOCKFILE"
+    echo "[ BWRAP INJECTOR ] Will inject interposer in Proton $PID."
     while true; do
         if [ -f "$SOURCE_FILE" ]; then
             shopt -s nullglob
@@ -20,7 +21,7 @@ monitor_proton_dirs() {
                 if [ -d "$dir" ]; then
                     # Check if the destination file does NOT exist
                     if [ ! -f "$dir/user_settings.py" ]; then
-                        echo "Copying settings to: $dir"
+                        echo "[ BWRAP INJECTOR ] Copying settings to: $dir"
                         cp "$SOURCE_FILE" "$dir/"
                     fi
                 fi
