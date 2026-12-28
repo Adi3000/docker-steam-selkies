@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 source ${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}/container-env
-exec /usr/local/bin/proton-daemon.py
+exec /usr/local/bin/non-steam-daemon.py

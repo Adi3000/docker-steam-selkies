@@ -5,8 +5,8 @@ import socket
 import sys
 import time
 
-SOCKET_ENV = "PROTON_DAEMON_SOCKET"
-CANDIDATES = ["/run/proton-daemon.sock", "/tmp/proton-daemon.sock"]
+SOCKET_ENV = "NON_STEAM_DAEMON_SOCKET"
+CANDIDATES = ["/run/non-steam-daemon.sock", "/tmp/non-steam-daemon.sock"]
 
 
 def process_is_running(pid):
@@ -23,13 +23,14 @@ def process_is_running(pid):
 
 
 def main():
-    if len(sys.argv) < 2:
-        print(f"usage: {sys.argv[0]} <executable> [install-dir]", file=sys.stderr)
+    if len(sys.argv) < 3 or sys.argv[1] not in ("proton", "linux"):
+        print(f"usage: {sys.argv[0]} <proton|linux> <executable> [install-dir]", file=sys.stderr)
         return 2
 
-    exe = os.path.abspath(sys.argv[1])
-    install = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(exe)
-    payload = json.dumps({"exe": exe, "install": install}) + "\n"
+    mode = sys.argv[1]
+    exe = os.path.abspath(sys.argv[2])
+    install = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else os.path.dirname(exe)
+    payload = json.dumps({"mode": mode, "exe": exe, "install": install}) + "\n"
 
     candidates = []
     if os.environ.get(SOCKET_ENV):
@@ -50,12 +51,12 @@ def main():
                     while process_is_running(pid):
                         time.sleep(1.0)
                     return 0
-                print(response or "proton-daemon: no response", file=sys.stderr)
+                print(response or "non-steam-daemon: no response", file=sys.stderr)
                 return 1
         except OSError as exc:
             last_error = exc
 
-    print(f"proton-request: cannot reach proton-daemon: {last_error}", file=sys.stderr)
+    print(f"proton-request: cannot reach non-steam-daemon: {last_error}", file=sys.stderr)
     return 1
 
 
