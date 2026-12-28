@@ -5,7 +5,11 @@ ARG GE_PROTON_VERSION=11-19
 ARG UMU_VERSION=1.4.4
 ARG PROTON_QT_VERSION=v2.16.0
 ARG PROOT_VERSION=0.3.11
-ENV DEBIAN_FRONTEND=noninteractive 
+ENV DEBIAN_FRONTEND=noninteractive \
+    SELKIES_INTERPOSER=/usr/lib/selkies_input_interposer.so \
+    FAKE_UDEV_LIB=/opt/lib/libudev.so.1.0.0-fake \
+    NVIDIA_DRIVER_CAPABILITIES=all \
+    DISABLE_DRI3=false
 USER 0
 RUN \
   echo "**** validate arch ****" && \
@@ -39,6 +43,10 @@ RUN \
     libgbm1:i386 \
     libgl1:i386 \
     libgl1-mesa-dri:i386 \
+    libinput10 \
+    libevdev2 \
+    libatk1.0-0 \
+    libatk-bridge2.0-0 \
     mesa-libgallium:i386 \
     mesa-va-drivers:i386 \
     mesa-vulkan-drivers:i386 \
