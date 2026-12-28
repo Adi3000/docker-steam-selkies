@@ -58,7 +58,9 @@ RUN \
     ca-certificates \
     curl \
     jq \
-    locales && \
+    locales \
+    python3 \
+    unzip && \
   echo "**** install steam ****" && \
   curl -o \
     /tmp/steam.deb -L \
@@ -83,6 +85,14 @@ RUN \
   wget -O /tmp/ge_proton.tar.gz "${GE_PROTON_URL}" && \
   tar xf /tmp/ge_proton.tar.gz -C /tmp && \
   mv "/tmp/GE-Proton${GE_PROTON_VERSION}-x86_64" /opt/GE-Proton && \
+  echo "**** install steamgrid ****" && \
+  STEAMGRID_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/boppreh/steamgrid/releases" | jq -r '.[] | select(.tag_name | contains("v3.4.0")) | .assets_url') && \
+  STEAMGRID_URL=$(curl -sL "$STEAMGRID_ASSETS_URL" | jq -r '.[] | select(.name | endswith("linux.zip")) | .browser_download_url') && \
+  echo "Downloading steamgrid v3.4.0 from ${STEAMGRID_URL}" && \
+  wget -O /tmp/steamgrid.zip "${STEAMGRID_URL}" && \
+  unzip -o /tmp/steamgrid.zip -d /tmp/steamgrid && \
+  cp /tmp/steamgrid/steamgrid /usr/local/bin/steamgrid && \
+  chmod +x /usr/local/bin/steamgrid && \
   echo "**** proot-apps ****" && \
   mkdir /proot-apps/ && \
   PROOT_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/selkies-project/proot-next/releases"   | jq -r --arg version "$PROOT_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \

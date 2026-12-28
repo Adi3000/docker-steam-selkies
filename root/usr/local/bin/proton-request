@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+import json
+import os
+import socket
+import sys
+import time
+
+SOCKET_ENV = "PROTON_DAEMON_SOCKET"
+CANDIDATES = ["/run/proton-daemon.sock", "/tmp/proton-daemon.sock"]
+
+
+def process_is_running(pid):
+    """Return whether pid still has a live process entry."""
+    proc_stat = f"/proc/{pid}/stat"
+    try:
+        with open(proc_stat, encoding="ascii") as stat_file:
+            # The command name may contain spaces and parentheses, so split
+            # after the final closing parenthesis before reading the state.
+            state = stat_file.read().rsplit(") ", 1)[1].split()[0]
+            return state != "Z"
+    except (FileNotFoundError, IndexError, OSError):
+        return False
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(f"usage: {sys.argv[0]} <executable> [install-dir]", file=sys.stderr)
+        return 2
+
+    exe = os.path.abspath(sys.argv[1])
+    install = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else os.path.dirname(exe)
+    payload = json.dumps({"exe": exe, "install": install}) + "\n"
+
+    candidates = []
+    if os.environ.get(SOCKET_ENV):
+        candidates.append(os.environ[SOCKET_ENV])
+    candidates.extend(CANDIDATES)
+
+    last_error = None
+    for path in dict.fromkeys(candidates):
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+                sock.settimeout(5)
+                sock.connect(path)
+                sock.sendall(payload.encode())
+                response = sock.recv(65536).decode(errors="replace").strip()
+                if response.isdigit():
+                    print(response)
+                    pid = int(response)
+                    while process_is_running(pid):
+                        time.sleep(1.0)
+                    return 0
+                print(response or "proton-daemon: no response", file=sys.stderr)
+                return 1
+        except OSError as exc:
+            last_error = exc
+
+    print(f"proton-request: cannot reach proton-daemon: {last_error}", file=sys.stderr)
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
