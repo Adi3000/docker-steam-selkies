@@ -42,4 +42,4 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           push: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/') }}
-          tags: ${{ vars.DOCKERHUB_USERNAME }}/selkies-sunshine-steam:${{ steps.image.outputs.tag }}
+          tags: ${{ vars.DOCKERHUB_USERNAME }}/selkies-steam:${{ steps.image.outputs.tag }}
