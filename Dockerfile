@@ -109,10 +109,5 @@ COPY root /
 
 RUN  chown -R 1000:1000 /etc/service
 
-
-RUN   apt-get update && \
-  apt-get install -y --no-install-recommends \
-    iproute2 libudev-dev
-
 USER ubuntu
 
