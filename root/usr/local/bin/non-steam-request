@@ -23,14 +23,12 @@ def process_is_running(pid):
 
 
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] not in ("proton", "linux"):
-        print(f"usage: {sys.argv[0]} <proton|linux> <executable> [install-dir]", file=sys.stderr)
+    if len(sys.argv) != 2:
+        print(f"usage: {sys.argv[0]} <desktop-file>", file=sys.stderr)
         return 2
 
-    mode = sys.argv[1]
-    exe = os.path.abspath(sys.argv[2])
-    install = os.path.abspath(sys.argv[3]) if len(sys.argv) > 3 else os.path.dirname(exe)
-    payload = json.dumps({"mode": mode, "exe": exe, "install": install}) + "\n"
+    desktop = os.path.abspath(sys.argv[1])
+    payload = json.dumps({"desktop": desktop}) + "\n"
 
     candidates = []
     if os.environ.get(SOCKET_ENV):

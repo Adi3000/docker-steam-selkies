@@ -73,6 +73,14 @@ monitor_proton_dirs() {
   done
 }
 
+echo "[ WRAPPER ] $(date) initializing Steam..."
+rclone mount rustfs:adi3000/home/ubuntu/.local/Steam \
+  /home/ubuntu/.local/Steam \
+  --vfs-cache-mode full \
+  --allow-other \
+  --daemon
+find /home/ubuntu/.local/Steam -type f -print0 |  xargs -0 -P 8 -I {} sh -c 'cat "$1" > /dev/null' _ {}
+echo "[ WRAPPER ] $(date) Steam initialized "
 /usr/bin/steam "${STEAM_ARGS[@]}" "$@" &
 STEAM_PID=$!
 monitor_proton_dirs "$STEAM_PID" &

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+set -euo pipefail
+source ${XDG_RUNTIME_DIR:-/tmp/runtime-ubuntu}/container-env
+
+if [[ $# -ne 1 || -z "$1" ]]; then
+    echo "usage: $0 <rclone-folder>" >&2
+    exit 2
+fi
+
+rclone_folder=$1
+if [[ "$rclone_folder" == /* || "$rclone_folder" == *..* ]]; then
+    echo "invalid rclone folder: $rclone_folder" >&2
+    exit 2
+fi
+
+target_dir="/mnt/rclone/games/$rclone_folder"
+mkdir -p "$target_dir"
+rclone -v copy "games:games/$rclone_folder" "$target_dir" \
+    --transfers 4 \
+    --checkers 8
+touch "$target_dir/.installed"

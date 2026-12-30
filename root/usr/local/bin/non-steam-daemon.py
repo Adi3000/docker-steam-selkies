@@ -6,11 +6,13 @@ import socketserver
 import subprocess
 import sys
 import stat
+import time
 
 SOCKET_ENV = "NON_STEAM_DAEMON_SOCKET"
 DEFAULT_SOCKET = "/run/non-steam-daemon.sock"
 FALLBACK_SOCKET = "/tmp/non-steam-daemon.sock"
-PROTON = os.environ.get("PROTON_SH", "/usr/local/bin/proton.sh")
+RCLONE_INSTALL = "/usr/local/bin/rclone-install"
+GAMES_INSTALL_FOLDER = "/mnt/rclone/games"
 UID = 1000
 GID = 1000
 
@@ -47,6 +49,39 @@ def within(path, roots):
     return any(path == root or path.startswith(root.rstrip("/") + "/") for root in roots)
 
 
+def desktop_rclone_folder(path):
+    """Read the optional X-Rclone-Folder value from a desktop file."""
+    in_entry = False
+    with open(path, encoding="utf-8") as desktop:
+        for raw in desktop:
+            line = raw.strip()
+            if line == "[Desktop Entry]":
+                in_entry = True
+            elif line.startswith("["):
+                in_entry = False
+            elif in_entry and line.startswith("X-Rclone-Folder="):
+                return line.split("=", 1)[1].strip() or None
+    return None
+
+
+def check_installed_folder(rclone_folder):
+    """Start installation and wait for its marker file to appear."""
+    if not rclone_folder:
+        return
+
+    target_dir = os.path.join(GAMES_INSTALL_FOLDER, rclone_folder)
+    installed = os.path.join(target_dir, ".installed")
+    if os.path.isfile(installed):
+        return
+
+    installer = subprocess.Popen([RCLONE_INSTALL, rclone_folder])
+    while not os.path.isfile(installed):
+        return_code = installer.poll()
+        if return_code is not None and return_code != 0:
+            raise subprocess.CalledProcessError(return_code, installer.args)
+        time.sleep(1.0)
+
+
 class Handler(socketserver.BaseRequestHandler):
     def reply(self, message):
         self.request.sendall((message + "\n").encode())
@@ -56,34 +91,36 @@ class Handler(socketserver.BaseRequestHandler):
         try:
             line = self.request.recv(65536).splitlines()[0]
             request = json.loads(line.decode())
-            mode = str(request["mode"])
-            exe = os.path.realpath(str(request["exe"]))
-            install = os.path.realpath(str(request.get("install") or os.path.dirname(exe)))
+            desktop = os.path.realpath(str(request["desktop"]))
         except Exception as exc:
             self.reply(f"ERR invalid request: {exc}")
             return
-        if mode not in ("proton", "linux"):
-            self.reply(f"ERR unsupported mode: {mode}")
-            return
-        if not os.path.isfile(exe):
-            self.reply(f"ERR executable not found: {exe}")
-            return
-        if not os.path.isdir(install):
-            self.reply(f"ERR install directory not found: {install}")
+        if not os.path.isfile(desktop):
+            self.reply(f"ERR desktop file not found: {desktop}")
             return
 
         env = os.environ.copy()
-        command = [PROTON, exe, install] if mode == "proton" else [exe]
+        try:
+            rclone_folder = desktop_rclone_folder(desktop)
+            check_installed_folder(rclone_folder)
+            command = ["gio", "launch", desktop]
+            cwd = os.path.dirname(desktop)
+        except (OSError, RuntimeError, UnicodeError) as exc:
+            self.reply(f"ERR cannot read desktop metadata: {exc}")
+            return
+        except subprocess.CalledProcessError as exc:
+            self.reply(f"ERR rclone copy failed with exit code {exc.returncode}")
+            return
 
         try:
             proc = subprocess.Popen(
                 command,
                 env=env,
-                cwd=install,
+                cwd=cwd,
                 start_new_session=True,
             )
         except OSError as exc:
-            self.reply(f"ERR failed to start {mode} executable: {exc}")
+            self.reply(f"ERR failed to start desktop application: {exc}")
             return
         self.reply(f"{proc.pid}")
 

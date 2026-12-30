@@ -5,6 +5,8 @@ ARG GE_PROTON_VERSION=11-19
 ARG UMU_VERSION=1.4.4
 ARG PROTON_QT_VERSION=v2.16.0
 ARG PROOT_VERSION=0.3.11
+# renovate: datasource=github-releases depName=rclone/rclone
+ARG RCLONE_VERSION=1.76.1
 ENV DEBIAN_FRONTEND=noninteractive \
     SELKIES_INTERPOSER=/usr/lib/selkies_input_interposer.so \
     FAKE_UDEV_LIB=/opt/lib/libudev.so.1.0.0-fake \
@@ -40,12 +42,15 @@ RUN \
     libegl1:i386 \
     libfakechroot:amd64 \
     libfakechroot:i386 \
+    libfreetype6 \
+    libfreetype6:i386 \
     libgbm1:i386 \
     libgl1:i386 \
     libgl1-mesa-dri:i386 \
     libinput10 \
     libevdev2 \
     libatk1.0-0 \
+    libglib2.0-bin \
     libatk-bridge2.0-0 \
     mesa-libgallium:i386 \
     mesa-va-drivers:i386 \
@@ -73,6 +78,10 @@ RUN \
   UMU_URL=$(curl -sL "$UMU_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("amd64_debian-13.deb")) | .browser_download_url' ) && \
   echo "Downloading UMU ${UMU_VERSION} from ${UMU_URL}" && \
   wget -O /tmp/umu.deb "${UMU_URL}" && \
+  echo "**** download rclone ****" && \
+  RCLONE_URL="https://github.com/rclone/rclone/releases/download/v${RCLONE_VERSION}/rclone-v${RCLONE_VERSION}-linux-amd64.deb" && \
+  echo "Downloading rclone ${RCLONE_VERSION} from ${RCLONE_URL}" && \
+  wget -O /tmp/rclone.deb "${RCLONE_URL}" && \
   echo "**** install ProtonQT ****" && \
   PROTON_QT_ASSETS_URL=$(curl -sL -XGET "https://api.github.com/repos/DavidoTek/ProtonUp-Qt/releases"   | jq -r --arg version "$PROTON_QT_VERSION"   '.[] | select(.tag_name | contains($version)) | .assets_url') && \
   PROTON_QT_URL=$(curl -sL "$PROTON_QT_ASSETS_URL" |  jq -r '.[] | select(.name | endswith("x86_64.AppImage")) | .browser_download_url' ) && \
@@ -101,6 +110,7 @@ RUN \
   wget -O /usr/local/bin/proot "${PROOT_URL}" && chmod a+x /usr/local/bin/proot && \
   apt-get install -y --no-install-recommends  \
     /tmp/umu.deb \
+    /tmp/rclone.deb \
     /tmp/steam.deb && \
   echo "**** Finalize setup ****" && \
     mkdir -p /home/ubuntu/.local/bin && \
@@ -118,6 +128,19 @@ RUN \
 COPY root /
 
 RUN  chown -R 1000:1000 /etc/service
+
+RUN mkdir -p /home/ubuntu/.config/rclone && \
+    printf '%s\n' \
+      '[games]' \
+      'type = s3' \
+      'provider = Other' \
+      'access_key_id = rustfsadmin' \
+      'secret_access_key = rustfsadmin' \
+      'endpoint = http://rustfs:9000' \
+      'region = us-east-1' \
+      'acl = private' \
+      > /home/ubuntu/.config/rclone/rclone.conf && \
+    chown -R 1000:1000 /home/ubuntu/.config
 
 USER ubuntu
 
